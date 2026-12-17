@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "felix-skills": { "source": { "source": "github", "repo": "felixK0705/felix-skills" } },
+    "superpowers-marketplace": { "source": { "source": "github", "repo": "obra/superpowers-marketplace" } }
+  },
+  "enabledPlugins": {
+    "felix-skills@felix-skills": true,
+    "superpowers@superpowers-marketplace": true
+  }
+}
