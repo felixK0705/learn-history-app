@@ -45,6 +45,16 @@ export async function postAi<T>(path: "chat" | "explain" | "relationships" | "st
     if (res.status === 404 || res.status === 405 || res.ok) throw new AiError(aiDisabledMessage(), res.status, true);
     throw new AiError(pick({ "zh-TW": `AI 服務暫時無法使用（${res.status}），請稍後再試。`, en: `The AI service is temporarily unavailable (${res.status}). Please try again later.`, ja: `AI サービスが一時的に利用できません（${res.status}）。しばらくしてから再試行してください。` }), res.status);
   }
+  if (res.status === 429) {
+    // 60 秒內可再用的是每分鐘上限，其餘是每日上限或 Gemini 額度用完
+    const wait = Number(res.headers.get("retry-after"));
+    throw new AiError(
+      wait > 0 && wait <= 60
+        ? pick({ "zh-TW": `問得太快了，請等 ${wait} 秒再試。`, en: `Too many requests. Please try again in ${wait} seconds.`, ja: `リクエストが多すぎます。${wait} 秒後に再試行してください。` })
+        : pick({ "zh-TW": "AI 使用次數已達上限，請晚點再試。", en: "The AI usage limit has been reached. Please try again later.", ja: "AI の利用上限に達しました。時間をおいて再試行してください。" }),
+      429,
+    );
+  }
   if (!res.ok) throw new AiError(data.error || `AI 服務發生錯誤（${res.status}）`, res.status);
   return data;
 }
@@ -132,6 +142,7 @@ export function sendChat(text: string) {
   push({ role: "user", content });
   const messages = state.messages
     .filter((m) => m.kind !== "error")
+    .slice(-20)
     .map((m) => ({ role: m.role, content: m.kind === "quote" ? `請解釋這段文字：「${m.content}」` : m.content }));
   const context = [state.context, state.focusCountry && `先前討論的國家：${state.focusCountry}`].filter(Boolean).join("；");
   return run((signal) => postAi<{ answer: string }>("chat", { messages, context: context || undefined }, signal));

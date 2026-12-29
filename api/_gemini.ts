@@ -4,6 +4,7 @@
  * 金鑰只從環境變數 GEMINI_API_KEY 讀取，絕不寫死、也不傳給前端。
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isSameOrigin, MAX_BODY_BYTES, takeUsage } from "./_limit.js";
 
 export type ApiRequest = IncomingMessage & { body?: unknown; method?: string };
 export type ApiResponse = ServerResponse & {
@@ -144,12 +145,22 @@ function send(res: ApiResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
-/** 包裝 POST 端點：方法檢查、body 解析、錯誤轉成中文 JSON */
+/** 包裝 POST 端點：方法、來源、大小與次數檢查、body 解析、錯誤轉成中文 JSON */
 export function postHandler(fn: (body: Record<string, unknown>) => Promise<unknown>) {
   return async function handler(req: ApiRequest, res: ApiResponse) {
     if (req.method !== "POST") {
       res.setHeader("Allow", "POST");
       return send(res, 405, { error: "只接受 POST 請求" });
+    }
+    if (!isSameOrigin(req)) return send(res, 403, { error: "只能從本網站使用 AI 功能" });
+    // 別的網站不能在不經瀏覽器預檢的情況下送出 application/json
+    if (!/^application\/json\b/i.test(req.headers["content-type"] ?? "")) return send(res, 415, { error: "請求格式必須是 JSON" });
+    if (Number(req.headers["content-length"] ?? 0) > MAX_BODY_BYTES) return send(res, 413, { error: "內容太長，請縮短後再試。" });
+    if (!process.env.GEMINI_API_KEY) return send(res, 503, { error: DISABLED_MESSAGE, disabled: true });
+    const wait = takeUsage(req);
+    if (wait) {
+      res.setHeader("Retry-After", String(wait));
+      return send(res, 429, { error: "AI 使用次數已達上限，請稍後再試。" });
     }
     let body: Record<string, unknown>;
     try {
@@ -157,6 +168,7 @@ export function postHandler(fn: (body: Record<string, unknown>) => Promise<unkno
     } catch {
       return send(res, 400, { error: "請求內容不是有效的 JSON" });
     }
+    if (!body || typeof body !== "object") return send(res, 400, { error: "請求內容不是有效的 JSON" });
     try {
       send(res, 200, await fn(body));
     } catch (err) {
