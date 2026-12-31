@@ -27,6 +27,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   useReveal(backdropRef, [open], { y: 0, duration: 0.25 });
   useReveal(dialogRef, [open], { y: -12, scale: 0.97, duration: 0.4 });
@@ -86,6 +87,9 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
   }, [open]);
 
   useEffect(() => setActive(0), [q]);
+  useEffect(() => {
+    listRef.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [active]);
 
   if (!open) return null;
 
@@ -110,6 +114,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return; // 注音、日文選字時的 Enter／方向鍵
               if (e.key === "Escape") onClose();
               if (e.key === "ArrowDown") {
                 e.preventDefault();
@@ -126,14 +131,14 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
           />
           <kbd className="rounded border border-white/15 px-1.5 text-[10px] text-mute">Esc</kbd>
         </div>
-        <ul className="scroll-thin max-h-[50vh] overflow-y-auto p-2">
+        <ul ref={listRef} className="scroll-thin max-h-[50vh] overflow-y-auto p-2">
           {results.length === 0 && <li className="px-3 py-8 text-center text-sm text-mute">{t({ "zh-TW": `找不到「${q}」相關結果`, en: `No results for "${q}"`, ja: `「${q}」に一致する結果はありません` })}</li>}
           {results.map((item, i) => {
             const Icon = kindMeta[item.kind].icon;
             return (
               <li key={`${item.kind}-${item.id}`}>
                 <button
-                  onMouseEnter={() => setActive(i)}
+                  onMouseMove={() => setActive(i)}
                   onClick={() => go(item)}
                   className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
                     i === active ? "bg-white/10" : ""

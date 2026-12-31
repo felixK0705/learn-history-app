@@ -203,6 +203,8 @@ export default function FiguresPage() {
           drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false };
         }}
         onPointerMove={(e) => {
+          // 在側欄或視窗外放開滑鼠時收不到 pointerup，回來時要停止拖曳
+          if (!e.buttons) drag.current = null;
           const d = drag.current;
           if (!d || !svgRef.current) return;
           const scale = W / svgRef.current.clientWidth;

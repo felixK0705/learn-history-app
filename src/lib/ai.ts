@@ -55,7 +55,16 @@ export async function postAi<T>(path: "chat" | "explain" | "relationships" | "st
       429,
     );
   }
-  if (!res.ok) throw new AiError(data.error || `AI 服務發生錯誤（${res.status}）`, res.status);
+  // 後端的錯誤說明只有中文，其他語言改用通用訊息
+  if (!res.ok)
+    throw new AiError(
+      pick({
+        "zh-TW": data.error || `AI 服務發生錯誤（${res.status}）`,
+        en: `The AI could not answer this (${res.status}). Try different wording or try again later.`,
+        ja: `AI が回答できませんでした（${res.status}）。表現を変えるか、しばらくしてから再試行してください。`,
+      }),
+      res.status,
+    );
   return data;
 }
 
@@ -101,7 +110,6 @@ export function useChat() {
   );
 }
 
-export const openChat = () => set({ open: true });
 export const closeChat = () => set({ open: false });
 export const toggleChat = () => set({ open: !state.open });
 export const setChatContext = (context: string) => {

@@ -220,8 +220,9 @@ const GlobeView = forwardRef<GlobeHandle, Props>(function GlobeView(
         new MeshPhongMaterial({ map: cloud, transparent: true, opacity: 0.45, depthWrite: false }),
       );
       g.scene().add(clouds, rim);
-      cb.current.onReady?.();
-    });
+    })
+      .catch(() => {}) // 貼圖下載失敗仍顯示地球與國名，不會一直停在載入中
+      .then(() => !disposed && cb.current.onReady?.());
 
     globeRef.current = g;
 
@@ -424,7 +425,6 @@ const GlobeView = forwardRef<GlobeHandle, Props>(function GlobeView(
         div.append(text, line);
         div.style.opacity = "0";
         div.style.zIndex = String(2000 - c.rank);
-        div.dataset.rank = String(c.rank);
         const p = g.getCoords(c.pos[0], c.pos[1], 0);
         const len = Math.hypot(p.x, p.y, p.z) || 1;
         labelVecs.current.set(div, { x: p.x / len, y: p.y / len, z: p.z / len });

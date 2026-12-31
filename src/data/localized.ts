@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLang, type Lang } from "../lib/i18n";
 import { buildings as zhBuildings, type Building } from "./buildings";
 import { buildingDetails as zhDetails, type BuildingDetail } from "./buildingDetails";
@@ -23,7 +23,7 @@ function useTr<T>(kind: keyof typeof loaders, lang: Lang): T | null {
     loaders[kind][lang]().then((m) => {
       cache.set(key, m.default);
       if (alive) force((n) => n + 1);
-    });
+    }).catch(() => {}); // 下載失敗時先顯示中文
     return () => {
       alive = false;
     };
@@ -37,19 +37,21 @@ export interface LocalBuilding extends Building {
 
 export function useBuildings(): LocalBuilding[] {
   const tr = useTr<Record<string, BuildingTr>>("buildings", useLang());
-  if (!tr) return zhBuildings.map((b) => ({ ...b, detail: zhDetails[b.id] }));
-  return zhBuildings.map((b) => {
-    const t = tr[b.id];
-    return t ? { ...b, ...t } : { ...b, detail: zhDetails[b.id] };
-  });
+  // 結果固定，畫面重繪（例如動畫每一格）時不重算
+  return useMemo(() => zhBuildings.map((b) => ({ ...b, detail: zhDetails[b.id], ...tr?.[b.id] })), [tr]);
 }
 
 export function useFigures(): { figures: Figure[]; groups: typeof zhGroups; relations: Relation[] } {
   const tr = useTr<FigureTr>("figures", useLang());
-  if (!tr) return { figures: zhFigures, groups: zhGroups, relations: zhRelations };
-  return {
-    figures: zhFigures.map((f) => ({ ...f, ...tr.figures[f.id] })),
-    groups: zhGroups.map((g) => ({ ...g, name: tr.groups[g.id] ?? g.name })),
-    relations: zhRelations.map((r, i) => ({ ...r, label: tr.relations[i] ?? r.label })),
-  };
+  return useMemo(
+    () =>
+      tr
+        ? {
+            figures: zhFigures.map((f) => ({ ...f, ...tr.figures[f.id] })),
+            groups: zhGroups.map((g) => ({ ...g, name: tr.groups[g.id] ?? g.name })),
+            relations: zhRelations.map((r, i) => ({ ...r, label: tr.relations[i] ?? r.label })),
+          }
+        : { figures: zhFigures, groups: zhGroups, relations: zhRelations },
+    [tr],
+  );
 }

@@ -4,7 +4,6 @@
 @theme {
   --font-sans: "Inter", "Noto Sans TC", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-  --color-page: #c9ebfb;
   --color-deep-950: #0b2436;
   --color-deep-900: #123a55;
   --color-deep-800: #1d5a80;
@@ -18,7 +17,7 @@
 @layer base {
   html, body, #root { height: 100%; }
   body {
-    @apply bg-page font-sans text-ink antialiased;
+    @apply font-sans text-ink antialiased;
     background: #0d2a40;
     font-feature-settings: "ss01", "cv11";
     letter-spacing: -0.005em;

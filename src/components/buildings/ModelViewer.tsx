@@ -1,7 +1,7 @@
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, OrbitControls, useGLTF, useProgress } from "@react-three/drei";
-import { Box3, DirectionalLight, Fog, MathUtils, PerspectiveCamera, Raycaster, Sphere, Vector3 } from "three";
+import { Bvh, Environment, OrbitControls, useGLTF, useProgress } from "@react-three/drei";
+import { Box3, DirectionalLight, Fog, MathUtils, type Mesh, type MeshStandardMaterial, PerspectiveCamera, Raycaster, Sphere, Vector3 } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useT } from "../../lib/i18n";
 
@@ -35,6 +35,22 @@ function Model({ url }: { url: string }) {
     light.shadow.bias = -0.0004;
     light.shadow.normalBias = r * 0.0008;
   }, [scene]);
+  // 換建築時釋放上一座的貼圖與網格（每座約 50 MB，全部留著會超過 1 GB）
+  useEffect(
+    () => () => {
+      useGLTF.clear(url);
+      scene.traverse((o) => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        for (const m of [mesh.material].flat() as MeshStandardMaterial[]) {
+          for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+          m.dispose();
+        }
+      });
+    },
+    [scene, url],
+  );
   return (
     <>
       <primitive object={scene} />
@@ -190,7 +206,10 @@ export default function ModelViewer({
 
       <ModelErrorBoundary resetKey={url} onError={() => setFailedUrl(url)}>
       <Suspense fallback={null}>
-        <Model key={url} url={url} />
+        {/* Bvh：GroundClamp 每格要對十幾萬個三角形打射線，建索引後才不會拖慢轉動 */}
+        <Bvh key={url}>
+          <Model url={url} />
+        </Bvh>
         <ViewRig view={view} shift={shift} token={`${url}#${resetToken}`} controls={controls} />
         <GroundClamp token={`${url}#${resetToken}`} />
       </Suspense>

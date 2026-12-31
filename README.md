@@ -4,15 +4,17 @@
 
 ## 功能
 
-- **3D 地球**：拖曳旋轉、滾輪／雙指縮放、自動旋轉；國家標籤與歷史建築光點；洲別快速前往、隨機探索、探索進度
-- **國家面板**：時間線（可依類別篩選）、美食、宗教比例圖、語言（瀏覽器語音朗讀問候語）、建築、人物、小測驗
-- **人物關係圖**：73 位人物、87 條關係，可依時代與關係類型篩選、搜尋與聚焦
-- **建築 3D**：10 座以 Blender 自製的 low-poly 立體模型
+- **3D 地球**：拖曳旋轉、滾輪／雙指縮放、自動旋轉；國家標籤；隨機探索
+- **國家面板**：時間線（可依時代篩選、搜尋）、宗教與語言比例圖、問候語朗讀、傳統美食
+- **人物關係圖**：271 位人物、1062 條關係，可依時代與關係類型篩選、搜尋與聚焦
+- **建築 3D**：22 座以 Blender 自製的立體模型
+- **歷史故事、AI 助理、AI 人物查詢**：使用 Gemini，需在 Vercel 設定環境變數 `GEMINI_API_KEY`（可用 `GEMINI_MODEL` 換模型）
+- **三種語言**：繁體中文、英文、日文
 - **全站搜尋**：`Ctrl / ⌘ + K`
 
 ## 技術
 
-React 19 · TypeScript · Vite · Tailwind CSS 4 · GSAP · globe.gl · react-force-graph-2d · React Three Fiber · Lucide icons
+React 19 · TypeScript · Vite · Tailwind CSS 4 · GSAP · globe.gl · React Three Fiber · Lucide icons
 
 ## 開發
 
@@ -45,4 +47,4 @@ python -m venv .venv && .venv/bin/pip install bpy==5.3.0
 
 ## 資料
 
-國家、人物與建築資料位於 `src/data/`，皆為繁體中文。
+人物與建築資料在 `src/data/`，各國歷史與文化在 `public/data/`；英文、日文版放在各自的 `en/`、`ja/` 或 `i18n/`。

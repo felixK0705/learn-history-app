@@ -79,10 +79,10 @@ function path(a: Pt, b: Pt, bend: number) {
 
 const radius = (n: AiNode, isCenter: boolean) => (isCenter ? 52 : 22 + Math.min(10, Math.max(1, n.val)) * 1.2);
 
-export default function AiRelationshipGraph({ initialQuery = "" }: { initialQuery?: string }) {
+export default function AiRelationshipGraph() {
   const lang = useLang();
   const t = useT();
-  const [query, setQuery] = useState(initialQuery);
+  const [query, setQuery] = useState("");
   const [graph, setGraph] = useState<AiGraph | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<AiError | null>(null);

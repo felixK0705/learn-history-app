@@ -11,8 +11,6 @@ export interface CountryMeta {
   pos: [number, number];
   /** 是否有國界形狀（小島國只有標籤） */
   shape: boolean;
-  /** 時間線事件數 */
-  events: number;
   /** 依人口排序的標籤優先順序（0 最優先） */
   rank: number;
 }
@@ -58,12 +56,6 @@ export interface CountryProfile {
 export const countries = (indexData as CountryMeta[]).slice().sort((a, b) => a.zh.localeCompare(b.zh, "zh-Hant"));
 export const countryByIso = new Map(countries.map((c) => [c.iso, c]));
 
-/** ISO alpha-2 → 國旗 emoji */
-export function flagOf(iso2: string): string {
-  if (!/^[A-Z]{2}$/.test(iso2)) return "🏳️";
-  return String.fromCodePoint(...[...iso2].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65));
-}
-
 const cache = new Map<string, Promise<unknown>>();
 
 function load<T>(url: string): Promise<T> {
@@ -73,6 +65,9 @@ function load<T>(url: string): Promise<T> {
       fetch(url).then((r) => {
         if (!r.ok) throw new Error(`${r.status} ${url}`);
         return r.json();
+      }).catch((e) => {
+        cache.delete(url); // 失敗不留快取，下次打開會重新下載
+        throw e;
       }),
     );
   }

@@ -87,11 +87,11 @@ for path in sorted(glob.glob(os.path.join(SRC, "continents/**/*.json"), recursiv
     json.dump({"iso": iso, "events": out}, open(os.path.join(ROOT, f"public/data/history/{iso}.json"), "w"), ensure_ascii=False)
     index.append({
         "iso": iso, "en": en.replace("_", " "), "zh": zh.get(iso, en), "continent": continent_zh[cont],
-        "iso2": a2.get(iso, ""), "pos": pos, "shape": iso in shapes, "events": len(out), "pop": int(pop.get(iso, 0)),
+        "iso2": a2.get(iso, ""), "pos": pos, "shape": iso in shapes, "pop": int(pop.get(iso, 0)),
     })
 # 標籤優先順序：人口越多越先顯示
 for rank, c in enumerate(sorted(index, key=lambda c: -c["pop"])):
     c["rank"] = rank
     del c["pop"]
 json.dump(sorted(index, key=lambda c: c["iso"]), open(os.path.join(ROOT, "src/data/countryIndex.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-print(len(index), "countries", sum(c["events"] for c in index), "events")
+print(len(index), "countries")
